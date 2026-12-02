@@ -1,0 +1,15 @@
+{
+  "name": "Messages",
+  "short_name": "Messages",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#dbe2ed",
+  "theme_color": "#49678d",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/134/134914.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

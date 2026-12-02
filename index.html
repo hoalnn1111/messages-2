@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Messages">
+  <title>Messages</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      background-color: #cfd5df;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #app-container {
+      width: 100%;
+      max-width: 480px;
+      background-color: #dbe2ed;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+      position: relative;
+      border-left: 1px solid #aeb7c4;
+      border-right: 1px solid #aeb7c4;
+    }
+
+    @keyframes yahoo-buzz-shake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      10% { transform: translate(-10px, -6px) rotate(-1deg); }
+      20% { transform: translate(10px, 6px) rotate(1deg); }
+      30% { transform: translate(-10px, 5px) rotate(-1deg); }
+      40% { transform: translate(10px, -5px) rotate(1deg); }
+      50% { transform: translate(-8px, -4px) rotate(-0.5deg); }
+      60% { transform: translate(8px, 4px) rotate(0.5deg); }
+      70% { transform: translate(-6px, 3px) rotate(-0.5deg); }
+      80% { transform: translate(6px, -3px) rotate(0.5deg); }
+      90% { transform: translate(-3px, 2px) rotate(0deg); }
+    }
+    .buzz-shaking {
+      animation: yahoo-buzz-shake 0.55s cubic-bezier(.36,.07,.19,.97) both;
+      box-shadow: 0 0 26px rgba(250, 204, 21, 0.85) !important;
+    }
+
+    @keyframes sticker-pop {
+      0% { transform: scale(0.35) translateY(8px); }
+      60% { transform: scale(1.14) translateY(-2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    @keyframes highlight-flash {
+      0% { background-color: rgba(250, 204, 21, 0.45); border-radius: 12px; }
+      100% { background-color: transparent; }
+    }
+    .highlight-target {
+      animation: highlight-flash 1.4s ease-out;
+    }
+
+    /* Màn hình nhập tên / đổi tên */
+    #login-screen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #e5ebf3 0%, #cfd8e6 100%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 310px;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f4f9 100%);
+      border: 1px solid #a9b3c1;
+      border-radius: 14px;
+      padding: 22px 20px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), inset 0 1px 0 #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .login-card h2 {
+      margin-bottom: 6px;
+      color: #2c3849;
+      font-size: 20px;
+    }
+    .login-card p {
+      margin-bottom: 16px;
+      color: #5b6777;
+      font-size: 13px;
+      text-align: center;
+    }
+    #name-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid #8f98a6;
+      border-radius: 10px;
+      font-size: 16px;
+      color: #111;
+      background: #fff;
+      outline: none;
+      margin-bottom: 14px;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+    #name-input:focus {
+      border-color: #4a80bd;
+    }
+    .color-label {
+      font-size: 12px;
+      font-weight: bold;
+      color: #4c596e;
+      margin-bottom: 8px;
+      align-self: flex-start;
+    }
+    #color-picker-row {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 18px;
+      padding: 0 4px;
+    }
+    .color-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .color-dot.selected {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 2px #2c3849, 0 2px 5px rgba(0, 0, 0, 0.35);
+    }
+    .join-btn {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #488009;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #9ed952 0%, #74bc1c 50%, #65ad12 51%, #579b0b 100%);
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 2px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+    }
+    .join-btn:active {
+      filter: brightness(0.92);
+    }
+    .cancel-edit-btn {
+      margin-top: 10px;
+      background: none;
+      border: none;
+      color: #5b6777;
+      font-size: 13px;
+      text-decoration: underline;
+      cursor: pointer;
+      display: none;
+    }
+
+    #chat-header {
+      padding: calc(10px + env(safe-area-inset-top)) 12px 10px 12px;
+      background: linear-gradient(180deg, #9eb2c9 0%, #6d89ab 50%, #5b799e 51%, #49678d 100%);
+      border-top: 1px solid #c5d3e3;
+      border-bottom: 1px solid #2d3f57;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      z-index: 5;
+      gap: 8px;
+    }
+    #header-title {
+      font-size: 17px;
+      font-weight: bold;
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      background: linear-gradient(180deg, #7c97b8 0%, #4e6e95 50%, #406088 51%, #38577e 100%);
+      border: 1px solid #2c4361;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 0 rgba(255, 255, 255, 0.25);
+      color: white;
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+    .nav-btn.push-active {
+      background: linear-gradient(180deg, #86efac 0%, #22c55e 50%, #16a34a 51%, #15803d 100%);
+      border-color: #14532d;
+    }
+
+    #chat-box {
+      flex: 1;
+      padding: 12px 14px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background-color: #dbe2ed;
+    }
+
+    .timestamp-center {
+      text-align: center;
+      font-size: 11px;
+      font-weight: bold;
+      color: #6b7687;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+      margin: 4px 0 2px 0;
+    }
+
+    .message-wrapper {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+      position: relative;
+      padding: 2px 4px;
+    }
+    .message-wrapper.mine {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .message-wrapper.theirs {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+    .message-wrapper.sending .bubble,
+    .message-wrapper.sending .sticker-bubble,
+    .message-wrapper.sending .photo-bubble {
+      opacity: 0.72;
+    }
+    .sending-label {
+      font-size: 10px;
+      color: #5b6777;
+      margin-top: 2px;
+      padding-right: 4px;
+    }
+    .edited-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-style: italic;
+      color: #475569;
+      margin-left: 6px;
+      opacity: 0.85;
+    }
+
+    .sticker-bubble {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.22));
+      animation: sticker-pop 0.38s ease-out;
+      cursor: pointer;
+      user-select: none;
+    }
+    .sticker-bubble svg {
+      width: 96px;
+      height: 70px;
+    }
+    .sticker-caption {
+      margin-top: -2px;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1px solid #94a3b8;
+      color: #1e293b;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 1px 9px;
+      border-radius: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .photo-bubble {
+      background: #ffffff;
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid #94a3b8;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+      overflow: hidden;
+      max-width: 225px;
+    }
+    .mine .photo-bubble {
+      border-color: #6ba61d;
+      background: #dcfce7;
+      border-bottom-right-radius: 5px;
+    }
+    .theirs .photo-bubble {
+      border-bottom-left-radius: 5px;
+    }
+    .photo-bubble img {
+      display: block;
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+
+    #image-lightbox {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #image-lightbox.show {
+      display: flex;
+    }
+    #lightbox-img {
+      max-width: 100%;
+      max-height: 82%;
+      border-radius: 10px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+    }
+    #close-lightbox-btn {
+      margin-top: 16px;
+      padding: 8px 20px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .sender-name {
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 3px;
+      padding: 0 8px;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .bubble-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+    }
+    .mine .bubble-row {
+      flex-direction: row-reverse;
+    }
+
+    .bubble {
+      padding: 8px 13px;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.35;
+      word-wrap: break-word;
+      position: relative;
+      cursor: pointer;
+      color: #111111;
+      transition: opacity 0.15s;
+    }
+
+    .mine .bubble {
+      background: linear-gradient(180deg, #cdeea1 0%, #a5df58 35%, #88cf2c 100%);
+      border: 1px solid #6ba61d;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(0, 0, 0, 0.18);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      border-bottom-right-radius: 5px;
+    }
+
+    .theirs .bubble {
+      background: linear-gradient(180deg, #ffffff 0%, #ebebeb 40%, #dcdcdc 100%);
+      border: 1px solid #a9b1bc;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.15);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+      border-bottom-left-radius: 5px;
+    }
+
+    .quoted-box {
+      background: rgba(255, 255, 255, 0.55);
+      border-left: 3px solid #49678d;
+      border-radius: 6px;
+      padding: 4px 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      line-height: 1.25;
+      cursor: pointer;
+    }
+    .mine .quoted-box {
+      background: rgba(255, 255, 255, 0.48);
+      border-left-color: #3f6212;
+    }
+    .quoted-sender {
+      font-weight: bold;
+      color: #2c3849;
+      margin-bottom: 1px;
+    }
+    .quoted-text {
+      color: #334155;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .react-trigger {
+      background: linear-gradient(180deg, #ffffff 0%, #dfe4ec 100%);
+      border: 1px solid #aeb7c4;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-size: 13px;
+      color: #556070;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.65;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+      flex-shrink: 0;
+    }
+    .react-trigger:hover {
+      opacity: 1;
+    }
+
+    .emoji-picker {
+      position: absolute;
+      bottom: 108%;
+      background: linear-gradient(180deg, #3a3d42 0%, #18191c 100%);
+      border: 1px solid #000;
+      border-radius: 12px;
+      padding: 6px 9px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 10px rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 15;
+      white-space: nowrap;
+    }
+    .emoji-picker.show {
+      display: flex;
+    }
+    .mine .emoji-picker {
+      right: 0;
+    }
+    .theirs .emoji-picker {
+      left: 0;
+    }
+
+    .emoji-option {
+      font-size: 19px;
+      cursor: pointer;
+      transition: transform 0.12s;
+      user-select: none;
+    }
+    .emoji-option:hover {
+      transform: scale(1.25);
+    }
+
+    .picker-action-btn {
+      border-left: 1px solid rgba(255, 255, 255, 0.22);
+      padding-left: 8px;
+      margin-left: 1px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+      background: none;
+      border-top: none;
+      border-right: none;
+      border-bottom: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .picker-action-btn.edit-action {
+      color: #fde047;
+    }
+    .picker-action-btn:active {
+      opacity: 0.75;
+    }
+
+    .reactions-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(180deg, #ffffff 0%, #e4e8ef 100%);
+      border: 1px solid #a8b1be;
+      border-radius: 11px;
+      padding: 2px 7px;
+      font-size: 12px;
+      margin-top: 2px;
+      z-index: 2;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+    }
+    .mine .reactions-badge {
+      margin-right: 6px;
+    }
+    .theirs .reactions-badge {
+      margin-left: 6px;
+    }
+
+    #reply-preview-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      border-top: 1px solid #9ea7b5;
+      gap: 10px;
+      z-index: 12;
+    }
+    #reply-preview-bar.show {
+      display: flex;
+    }
+    #reply-preview-bar.edit-mode {
+      background: linear-gradient(180deg, #fefce8 0%, #fef08a 100%);
+      border-top-color: #eab308;
+    }
+    .reply-preview-content {
+      border-left: 3px solid #49678d;
+      padding-left: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    #reply-preview-bar.edit-mode .reply-preview-content {
+      border-left-color: #ca8a04;
+    }
+    .reply-preview-title {
+      font-size: 11px;
+      font-weight: bold;
+      color: #2c3849;
+    }
+    #reply-preview-bar.edit-mode .reply-preview-title {
+      color: #854d0e;
+    }
+    .reply-preview-text {
+      font-size: 12px;
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #cancel-reply-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid #94a3b8;
+      background: #ffffff;
+      color: #475569;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #media-drawer {
+      position: absolute;
+      bottom: calc(52px + env(safe-area-inset-bottom));
+      left: 10px;
+      right: 10px;
+      background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+      border: 1px solid #9ea7b5;
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 #ffffff;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 18;
+    }
+    #media-drawer.show {
+      display: flex;
+    }
+    .drawer-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 6px;
+    }
+    .drawer-tab {
+      flex: 1;
+      padding: 5px 6px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: bold;
+      color: #475569;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .drawer-tab.active {
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+      border-color: #38bdf8;
+      color: #0369a1;
+    }
+    .emoticon-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      max-height: 172px;
+      overflow-y: auto;
+    }
+    .emoticon-item {
+      height: 38px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      font-size: 23px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s, background-color 0.12s;
+      user-select: none;
+    }
+    .emoticon-item:hover {
+      background-color: rgba(148, 163, 184, 0.22);
+      transform: scale(1.14);
+    }
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .sticker-card-btn {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .sticker-card-btn:hover {
+      border-color: #3b82f6;
+      transform: scale(1.04);
+    }
+    .sticker-card-btn:active {
+      transform: scale(0.95);
+    }
+    .sticker-card-btn svg {
+      width: 66px;
+      height: 48px;
+    }
+    .sticker-card-label {
+      font-size: 11px;
+      font-weight: bold;
+      color: #334155;
+    }
+
+    #input-area {
+      display: flex;
+      align-items: center;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) 8px;
+      background: linear-gradient(180deg, #f3f5f8 0%, #d4dae3 100%);
+      border-top: 1px solid #9ea7b5;
+      box-shadow: inset 0 1px 0 #ffffff;
+      gap: 5px;
+      position: relative;
+      z-index: 10;
+    }
+    #buzz-btn {
+      height: 34px;
+      width: 42px;
+      padding: 2px 3px;
+      background: linear-gradient(180deg, #fefce8 0%, #fef08a 100%);
+      border: 1px solid #eab308;
+      border-radius: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #buzz-btn:active {
+      filter: brightness(0.92);
+      transform: scale(0.95);
+    }
+    #buzz-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .tool-icon-btn {
+      height: 34px;
+      width: 34px;
+      background: linear-gradient(180deg, #ffffff 0%, #e5eaf1 100%);
+      border: 1px solid #8f98a6;
+      border-radius: 17px;
+      font-size: 17px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tool-icon-btn:active,
+    .tool-icon-btn.active {
+      background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 100%);
+      border-color: #3b82f6;
+    }
+    #msg-input {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 11px;
+      background: #ffffff;
+      border: 1px solid #8f98a6;
+      border-radius: 17px;
+      font-size: 16px;
+      color: #111;
+      outline: none;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25), 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+    #send-btn {
+      height: 34px;
+      padding: 0 12px;
+      background: linear-gradient(180deg, #9ed952 0%, #74bc1c 50%, #65ad12 51%, #579b0b 100%);
+      border: 1px solid #488009;
+      border-radius: 17px;
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 0 rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #send-btn.edit-save {
+      background: linear-gradient(180deg, #facc15 0%, #eab308 50%, #ca8a04 51%, #a16207 100%);
+      border-color: #854d0e;
+    }
+    #send-btn:active {
+      filter: brightness(0.92);
+    }
+  </style>
+</head>
+<body>
+
+<div id="app-container">
+  <!-- Màn hình tự nhập tên & chọn màu -->
+  <div id="login-screen">
+    <div class="login-card">
+      <h2 id="login-title">Messages</h2>
+      <p id="login-subtitle">Nhập tên hiển thị của bạn để bắt đầu</p>
+      <input type="text" id="name-input" placeholder="Nhập tên của bạn..." maxlength="20" autocomplete="off">
+      <span class="color-label">Chọn màu tên của bạn:</span>
+      <div id="color-picker-row"></div>
+      <button type="button" id="join-btn" class="join-btn">Vào phòng chat</button>
+      <button type="button" id="cancel-edit-btn" class="cancel-edit-btn">Quay lại</button>
+    </div>
+  </div>
+
+  <!-- Hộp xem ảnh phóng to (Lightbox) -->
+  <div id="image-lightbox">
+    <img id="lightbox-img" src="" alt="Ảnh phóng to">
+    <button type="button" id="close-lightbox-btn">Đóng ảnh</button>
+  </div>
+
+  <div id="chat-header">
+    <span id="header-title">Messages</span>
+    <div class="header-actions">
+      <button type="button" id="push-btn" class="nav-btn">🔔 Bật TB</button>
+      <button type="button" id="switch-user-btn" class="nav-btn">Đổi tên</button>
+    </div>
+  </div>
+
+  <div id="chat-box">
+    <div class="timestamp-center">Đang tải tin nhắn...</div>
+  </div>
+
+  <!-- Thanh xem trước tin nhắn đang Trả lời hoặc Chỉnh sửa -->
+  <div id="reply-preview-bar">
+    <div class="reply-preview-content">
+      <div class="reply-preview-title" id="reply-preview-sender">Đang trả lời...</div>
+      <div class="reply-preview-text" id="reply-preview-snippet"></div>
+    </div>
+    <button type="button" id="cancel-reply-btn" title="Hủy">✕</button>
+  </div>
+
+  <!-- Ngăn kéo chọn Emoticons & Stickers -->
+  <div id="media-drawer">
+    <div class="drawer-tabs">
+      <button type="button" class="drawer-tab active" data-tab="emoticons">😊 Emoticons</button>
+      <button type="button" class="drawer-tab" data-tab="turtles">🐥 Tweety & Tiểu</button>
+      <button type="button" class="drawer-tab" data-tab="cats">🐱 Mèo Công Sở</button>
+    </div>
+    <div id="drawer-body"></div>
+  </div>
+
+  <!-- Input chọn tệp hình ảnh ẩn -->
+  <input type="file" id="image-file-input" accept="image/*" style="display: none;">
+
+  <div id="input-area">
+    <!-- Nút hình Tweety Bird Chirp Chirp (BUZZ) -->
+    <button type="button" id="buzz-btn" title="Tweety Bird Chirp! Chirp! & rung màn hình">
+      <svg viewBox="0 0 92 64" width="32" height="22">
+        <path d="M36 12 Q32 4 38 6 M41 11 Q41 3 45 6 M45 12 Q50 5 51 9" stroke="#ca8a04" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M26 42 Q18 39 21 48 Q26 51 30 47 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.6"/>
+        <ellipse cx="41" cy="48" rx="11" ry="9" fill="#fde047" stroke="#ca8a04" stroke-width="1.8"/>
+        <path d="M35 56 L30 61 M35 56 L35 61 M47 56 L47 61 M47 56 L52 61" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="41" cy="27" r="16" fill="#fef08a" stroke="#ca8a04" stroke-width="1.9"/>
+        <ellipse cx="35" cy="25" rx="4.2" ry="5.5" fill="#ffffff" stroke="#1e293b" stroke-width="1.4"/>
+        <ellipse cx="35.8" cy="25.5" rx="2.5" ry="3.6" fill="#0284c7"/>
+        <circle cx="35.8" cy="25.5" r="1.4" fill="#0f172a"/>
+        <circle cx="34.8" cy="23.8" r="1" fill="#ffffff"/>
+        <path d="M30 20 L33 21.5 M32 18 L34.5 20" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round"/>
+        <ellipse cx="47" cy="25" rx="4.2" ry="5.5" fill="#ffffff" stroke="#1e293b" stroke-width="1.4"/>
+        <ellipse cx="46.2" cy="25.5" rx="2.5" ry="3.6" fill="#0284c7"/>
+        <circle cx="46.2" cy="25.5" r="1.4" fill="#0f172a"/>
+        <circle cx="45.2" cy="23.8" r="1" fill="#ffffff"/>
+        <path d="M52 20 L49 21.5 M50 18 L47.5 20" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round"/>
+        <ellipse cx="29" cy="30" rx="2.5" ry="1.4" fill="#fda4af" opacity="0.85"/>
+        <ellipse cx="53" cy="30" rx="2.5" ry="1.4" fill="#fda4af" opacity="0.85"/>
+        <path d="M37 31 Q41 29 45 31 L41 34 Z" fill="#f97316" stroke="#c2410c" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M38 34 L44 34 L41 37.5 Z" fill="#fb923c" stroke="#c2410c" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M62 22 L62 11 L69 9 L69 20" stroke="#d97706" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="60" cy="22" r="2.3" fill="#d97706"/>
+        <circle cx="67" cy="20" r="2.3" fill="#d97706"/>
+        <path d="M75 18 Q79 22 75 26 M79 15 Q85 22 79 29" stroke="#f59e0b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <button type="button" id="emoticon-btn" class="tool-icon-btn" title="Emoticons & Stickers">😊</button>
+    <button type="button" id="photo-btn" class="tool-icon-btn" title="Gửi hình ảnh">📷</button>
+
+    <input type="text" id="msg-input" placeholder="Text Message" autocomplete="off">
+    <button type="button" id="send-btn">Send</button>
+  </div>
+</div>
+
+<script>
+  // DÁN ĐƯỜNG LINK /exec TỪ GOOGLE APPS SCRIPT VÀO DÒNG DƯỚI ĐÂY:
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxupJ-aFQnVeBxJzQoxrwuEDs_tzUuTCLVwH_o5wdaXtmva88gIvyBzN4DAkC8nSb-P/exec';
+
+  // Thông số cấu hình OneSignal đã điền sẵn:
+  const ONESIGNAL_APP_ID = '7c6126fe-66e4-41f4-b82b-c4a3281fb4b2';
+  const ONESIGNAL_SAFARI_WEB_ID = 'web.onesignal.auto.4cbbb6e8-691d-4369-88f4-1bdd9ac43935';
+
+  const NAME_COLORS = [
+    '#245aa6',
+    '#a81c53',
+    '#16694d',
+    '#b45309',
+    '#6d28d9'
+  ];
+
+  const POPULAR_EMOTICONS = [
+    '😂', '❤️', '🤣', '👍', '😭',
+    '🙏', '🥰', '😍', '🔥', '✨',
+    '😠', '😡', '🤬', '😤', '😒',
+    '🙄', '😏', '🤨', '😾', '😑'
+  ];
+
+  const BUZZ_TOKEN = '__YAHOO_BUZZ__';
+  const STICKER_PREFIX = '__STICKER__';
+  const REPLY_PREFIX = '__REPLY__';
+  const IMG_PREFIX = '__IMG__';
+  const EDITED_SUFFIX = '__EDITED__';
+
+  const STICKER_LIBRARY = {
+    tweety_chirp: {
+      pack: 'turtles',
+      label: 'Chirp! Chirp!',
+      isBuzz: true,
+      svg: `<svg viewBox="0 0 104 72">
+        <ellipse cx="42" cy="65" rx="24" ry="4" fill="rgba(15, 23, 42, 0.14)"/>
+        <path d="M35 13 Q30 4 37 6 M41 12 Q41 3 45 6 M46 13 Q52 5 53 10" stroke="#ca8a04" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+        <path d="M25 44 Q14 38 18 50 Q24 54 29 49 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.8"/>
+        <path d="M57 44 Q67 38 64 50 Q58 54 53 49 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.8"/>
+        <ellipse cx="41" cy="50" rx="12" ry="10" fill="#fde047" stroke="#ca8a04" stroke-width="1.9"/>
+        <path d="M34 59 L27 64 M34 59 L34 65 M34 59 L39 64 M48 59 L43 64 M48 59 L48 65 M48 59 L55 64" stroke="#ea580c" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="41" cy="28" r="17.5" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+        <ellipse cx="34.5" cy="26" rx="4.6" ry="6" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+        <ellipse cx="35.4" cy="26.6" rx="2.8" ry="4" fill="#0284c7"/>
+        <circle cx="35.4" cy="26.6" r="1.5" fill="#0f172a"/>
+        <circle cx="34.2" cy="24.6" r="1.1" fill="#ffffff"/>
+        <path d="M29 20.5 L32.5 22 M31.5 18 L34.2 20.5" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round"/>
+        <ellipse cx="47.5" cy="26" rx="4.6" ry="6" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+        <ellipse cx="46.6" cy="26.6" rx="2.8" ry="4" fill="#0284c7"/>
+        <circle cx="46.6" cy="26.6" r="1.5" fill="#0f172a"/>
+        <circle cx="45.4" cy="24.6" r="1.1" fill="#ffffff"/>
+        <path d="M53 20.5 L49.5 22 M50.5 18 L47.8 20.5" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round"/>
+        <ellipse cx="28" cy="31.5" rx="2.8" ry="1.6" fill="#fda4af" opacity="0.9"/>
+        <ellipse cx="54" cy="31.5" rx="2.8" ry="1.6" fill="#fda4af" opacity="0.9"/>
+        <path d="M36.5 32.5 Q41 30 45.5 32.5 L41 36 Z" fill="#f97316" stroke="#c2410c" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M37.5 36 L44.5 36 L41 40 Z" fill="#fb923c" stroke="#c2410c" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M66 20 L66 9 L74 7 L74 18" stroke="#d97706" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="64" cy="20" r="2.5" fill="#d97706"/>
+        <circle cx="72" cy="18" r="2.5" fill="#d97706"/>
+        <text x="64" y="34" font-size="11" font-weight="bold" fill="#d97706">Chirp!</text>
+        <text x="68" y="46" font-size="10" font-weight="bold" fill="#ea580c">Chirp!</text>
+      </svg>`
+    },
+    monk_namaste: {
+      pack: 'turtles',
+      label: 'Thiện tai 🙏',
+      svg: `<svg viewBox="0 0 80 68">
+        <circle cx="40" cy="27" r="24" fill="#fef9c3" opacity="0.75"/>
+        <path d="M21 64 C22 49, 31 44, 40 44 C49 44, 58 49, 59 64 Z" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+        <path d="M29 46 L40 58 L51 46" fill="none" stroke="#78350f" stroke-width="1.8"/>
+        <circle cx="23" cy="29" r="4" fill="#fed7aa" stroke="#9a3412" stroke-width="1.6"/>
+        <circle cx="57" cy="29" r="4" fill="#fed7aa" stroke="#9a3412" stroke-width="1.6"/>
+        <circle cx="40" cy="27" r="17" fill="#ffedd5" stroke="#9a3412" stroke-width="1.8"/>
+        <circle cx="37" cy="16" r="1.1" fill="#b45309"/>
+        <circle cx="40" cy="15.5" r="1.1" fill="#b45309"/>
+        <circle cx="43" cy="16" r="1.1" fill="#b45309"/>
+        <path d="M30 26 Q33 23 36 26" stroke="#431407" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M44 26 Q47 23 50 26" stroke="#431407" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="29" cy="31" rx="3" ry="1.8" fill="#fda4af" opacity="0.85"/>
+        <ellipse cx="51" cy="31" rx="3" ry="1.8" fill="#fda4af" opacity="0.85"/>
+        <path d="M36 33 Q40 37 44 33" stroke="#431407" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <path d="M40 46 C37 50, 36 57, 37 61 L40 61 Z" fill="#fed7aa" stroke="#9a3412" stroke-width="1.6"/>
+        <path d="M40 46 C43 50, 44 57, 43 61 L40 61 Z" fill="#fed7aa" stroke="#9a3412" stroke-width="1.6"/>
+      </svg>`
+    },
+    turtle_flip: {
+      pack: 'turtles',
+      label: 'Chịu thua!',
+      svg: `<svg viewBox="0 0 92 64">
+        <ellipse cx="46" cy="57" rx="34" ry="4" fill="rgba(15, 23, 42, 0.14)"/>
+        <path d="M22 36 C22 57, 70 57, 70 36 Z" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+        <rect x="20" y="33" width="52" height="5" rx="2.5" fill="#fde047" stroke="#14532d" stroke-width="1.6"/>
+        <ellipse cx="32" cy="25" rx="4.5" ry="7" transform="rotate(-15 32 25)" fill="#4ade80" stroke="#166534" stroke-width="1.7"/>
+        <ellipse cx="58" cy="25" rx="4.5" ry="7" transform="rotate(15 58 25)" fill="#4ade80" stroke="#166534" stroke-width="1.7"/>
+        <circle cx="76" cy="31" r="9.5" fill="#4ade80" stroke="#166534" stroke-width="1.8"/>
+        <path d="M72 28 L76 32 M76 28 L72 32 M78 28 L82 32 M82 28 L78 32" stroke="#052e16" stroke-width="1.6" stroke-linecap="round"/>
+        <ellipse cx="77" cy="36" rx="2.5" ry="2" fill="#991b1b"/>
+      </svg>`
+    },
+    turtle_sleep: {
+      pack: 'turtles',
+      label: 'Khò khò...',
+      svg: `<svg viewBox="0 0 92 64">
+        <ellipse cx="46" cy="56" rx="38" ry="4" fill="rgba(15, 23, 42, 0.14)"/>
+        <path d="M22 49 C22 25, 68 25, 68 49 Z" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+        <path d="M36 29 L33 47 M53 29 L56 47 M26 39 L64 39" stroke="#14532d" stroke-width="1.6" opacity="0.7"/>
+        <rect x="20" y="47" width="50" height="4.5" rx="2.2" fill="#86efac" stroke="#14532d" stroke-width="1.5"/>
+        <path d="M68 44 C75 44, 79 48, 74 51 L68 51 Z" fill="#4ade80" stroke="#166534" stroke-width="1.6"/>
+        <text x="64" y="21" font-size="11" font-weight="bold" fill="#2563eb">z</text>
+        <text x="72" y="14" font-size="14" font-weight="bold" fill="#1d4ed8">Z</text>
+      </svg>`
+    },
+    turtle_dash: {
+      pack: 'turtles',
+      label: 'Chạy lẹ!',
+      svg: `<svg viewBox="0 0 96 64">
+        <path d="M6 32 L22 32 M4 40 L26 40 M10 48 L24 48" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="40" cy="50" rx="6" ry="4.5" transform="rotate(-25 40 50)" fill="#4ade80" stroke="#166534" stroke-width="1.7"/>
+        <ellipse cx="64" cy="49" rx="6" ry="4.5" transform="rotate(20 64 49)" fill="#4ade80" stroke="#166534" stroke-width="1.7"/>
+        <path d="M30 44 C30 21, 72 21, 72 44 Z" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+        <path d="M43 25 L40 42 M59 25 L62 42" stroke="#14532d" stroke-width="1.6" opacity="0.7"/>
+        <circle cx="81" cy="31" r="9.5" fill="#4ade80" stroke="#166534" stroke-width="1.8"/>
+        <path d="M77 27 L86 30" stroke="#052e16" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="84" cy="31.5" r="1.8" fill="#052e16"/>
+        <path d="M79 36 L86 36" stroke="#052e16" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>`
+    },
+    monk_gong: {
+      pack: 'turtles',
+      label: 'Cốc cốc!',
+      svg: `<svg viewBox="0 0 88 68">
+        <circle cx="32" cy="26" r="15" fill="#ffedd5" stroke="#9a3412" stroke-width="1.8"/>
+        <path d="M24 25 Q27 22 30 25 M36 25 Q39 22 42 25" stroke="#431407" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M29 31 Q33 35 37 31" stroke="#431407" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <path d="M16 62 C17 47, 25 42, 33 42 C41 42, 49 47, 50 62 Z" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+        <ellipse cx="66" cy="52" rx="13" ry="10" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+        <path d="M56 52 L73 52" stroke="#451a03" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M44 45 L62 37" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="64" cy="36" r="3.5" fill="#fcd34d" stroke="#78350f" stroke-width="1.5"/>
+        <text x="64" y="24" font-size="11" font-weight="bold" fill="#d97706">Cốc!</text>
+      </svg>`
+    },
+    cat_typing: {
+      pack: 'cats',
+      label: 'Chạy deadline',
+      svg: `<svg viewBox="0 0 92 68">
+        <path d="M26 24 L23 10 L35 18 Z" fill="#ffffff" stroke="#334155" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M62 24 L65 10 L53 18 Z" fill="#ffffff" stroke="#334155" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="44" cy="29" rx="21" ry="16" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <circle cx="36" cy="27" r="2.5" fill="#dc2626"/>
+        <circle cx="52" cy="27" r="2.5" fill="#dc2626"/>
+        <path d="M32 23 L40 25 M56 23 L48 25" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+        <path d="M41 33 Q44 36 47 33" stroke="#334155" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <polygon points="22,62 66,62 61,44 27,44" fill="#94a3b8" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="44" cy="53" r="2.5" fill="#f8fafc"/>
+        <ellipse cx="28" cy="43" rx="5" ry="3.5" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+        <ellipse cx="60" cy="43" rx="5" ry="3.5" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+      </svg>`
+    },
+    cat_coffee: {
+      pack: 'cats',
+      label: 'Tỉnh táo lên!',
+      svg: `<svg viewBox="0 0 92 68">
+        <path d="M25 25 L22 11 L34 19 Z" fill="#fed7aa" stroke="#7c2d12" stroke-width="2"/>
+        <path d="M59 25 L62 11 L50 19 Z" fill="#fed7aa" stroke="#7c2d12" stroke-width="2"/>
+        <ellipse cx="42" cy="31" rx="20" ry="16" fill="#ffedd5" stroke="#7c2d12" stroke-width="2"/>
+        <path d="M32 29 Q35 26 38 29 M46 29 Q49 26 52 29" stroke="#431407" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M39 36 Q42 39 45 36" stroke="#431407" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <rect x="54" y="42" width="18" height="20" rx="3" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+        <path d="M72 46 Q78 46 78 52 Q78 58 72 58" fill="none" stroke="#475569" stroke-width="2"/>
+        <path d="M59 37 Q57 32 60 28 M66 37 Q64 32 67 28" stroke="#94a3b8" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </svg>`
+    },
+    cat_love: {
+      pack: 'cats',
+      label: 'Yêu thương',
+      svg: `<svg viewBox="0 0 92 68">
+        <path d="M25 26 L22 12 L34 20 Z" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <path d="M59 26 L62 12 L50 20 Z" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <ellipse cx="42" cy="33" rx="20" ry="17" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <path d="M34 30 C32 27, 29 29, 34 34 C39 29, 36 27, 34 30 Z" fill="#ef4444"/>
+        <path d="M50 30 C48 27, 45 29, 50 34 C55 29, 52 27, 50 30 Z" fill="#ef4444"/>
+        <ellipse cx="29" cy="36" rx="3" ry="1.8" fill="#fda4af"/>
+        <ellipse cx="55" cy="36" rx="3" ry="1.8" fill="#fda4af"/>
+        <path d="M39 39 Q42 42 45 39" stroke="#334155" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <path d="M72 22 C69 17, 63 20, 72 29 C81 20, 75 17, 72 22 Z" fill="#f43f5e"/>
+      </svg>`
+    },
+    cat_cry: {
+      pack: 'cats',
+      label: 'Ức quá đi',
+      svg: `<svg viewBox="0 0 92 68">
+        <path d="M27 25 L24 11 L36 19 Z" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+        <path d="M61 25 L64 11 L52 19 Z" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+        <ellipse cx="44" cy="32" rx="20" ry="17" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+        <rect x="31" y="30" width="5" height="28" rx="2" fill="#38bdf8" opacity="0.8"/>
+        <rect x="52" y="30" width="5" height="28" rx="2" fill="#38bdf8" opacity="0.8"/>
+        <path d="M30 29 L38 29 M50 29 L58 29" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+        <ellipse cx="44" cy="39" rx="4.5" ry="3.5" fill="#fca5a5" stroke="#334155" stroke-width="1.6"/>
+      </svg>`
+    },
+    cat_ok: {
+      pack: 'cats',
+      label: 'Duyệt luôn!',
+      svg: `<svg viewBox="0 0 92 68">
+        <path d="M24 25 L21 11 L33 19 Z" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <path d="M58 25 L61 11 L49 19 Z" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <ellipse cx="41" cy="32" rx="20" ry="17" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <rect x="25" y="25" width="14" height="8" rx="2" fill="#0f172a"/>
+        <rect x="43" y="25" width="14" height="8" rx="2" fill="#0f172a"/>
+        <line x1="39" y1="27" x2="43" y2="27" stroke="#0f172a" stroke-width="2"/>
+        <path d="M37 39 Q41 43 46 38" stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <rect x="65" y="36" width="14" height="16" rx="5" fill="#fde047" stroke="#854d0e" stroke-width="1.8"/>
+        <path d="M70 36 L70 27 C70 24, 75 24, 75 27 L75 36" fill="#fde047" stroke="#854d0e" stroke-width="1.8"/>
+      </svg>`
+    },
+    cat_what: {
+      pack: 'cats',
+      label: 'Hả? Gì cơ?',
+      svg: `<svg viewBox="0 0 92 68">
+        <path d="M25 25 L22 11 L34 19 Z" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <path d="M59 25 L62 11 L50 19 Z" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <ellipse cx="42" cy="32" rx="20" ry="17" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <circle cx="34" cy="29" r="3.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+        <circle cx="34" cy="29" r="1.4" fill="#0f172a"/>
+        <circle cx="50" cy="29" r="3.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+        <circle cx="50" cy="29" r="1.4" fill="#0f172a"/>
+        <circle cx="42" cy="39" r="2.5" fill="#334155"/>
+        <text x="67" y="26" font-size="18" font-weight="bold" fill="#ef4444">?</text>
+        <text x="76" y="34" font-size="14" font-weight="bold" fill="#f97316">?</text>
+      </svg>`
+    }
+  };
+
+  function safeGetStorage(key) {
+    try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+  }
+  function safeSetStorage(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  let currentUser = safeGetStorage('chat_user');
+  let currentColor = safeGetStorage('chat_color') || NAME_COLORS[0];
+  let selectedColorDraft = currentColor;
+  let lastDataSnapshot = '';
+  let lastKnownRowIndex = null;
+  let pollingInterval = null;
+  let titleBlinkInterval = null;
+  let unreadCount = 0;
+  let isFetching = false;
+  let pendingMessages = [];
+  let cachedServerMessages = [];
+  let activeReply = null;
+  let activeEdit = null;
+  let currentDrawerTab = 'emoticons';
+  let oneSignalInstance = null;
+  const EMOJIS = ['❤️', '👍', '😂', '😮', '😢'];
+  const DEFAULT_TITLE = 'Messages';
+
+  function updatePushButtonUI(isEnabled) {
+    const pushBtn = document.getElementById('push-btn');
+    if (!pushBtn) return;
+    if (isEnabled) {
+      pushBtn.innerText = '🔔 Đã bật';
+      pushBtn.classList.add('push-active');
+    } else {
+      pushBtn.innerText = '🔔 Bật TB';
+      pushBtn.classList.remove('push-active');
+    }
+  }
+
+  function syncPushUserTag(userName) {
+    if (!userName || !oneSignalInstance) return;
+    try {
+      oneSignalInstance.User.addTag('chat_user', userName);
+    } catch (e) {}
+  }
+
+  // Khởi tạo OneSignal Web Push
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async function(OneSignal) {
+  try {
+    await OneSignal.init({
+      appId: ONESIGNAL_APP_ID,
+          safari_web_id: ONESIGNAL_SAFARI_WEB_ID,
+          serviceWorkerParam: { scope: '/messages-2/' },
+          serviceWorkerPath: 'messages/OneSignalSDKWorker.js'
+    });
+
+    oneSignalInstance = OneSignal;
+    await OneSignal.User.PushSubscription.optIn();
+    syncPushUserTag(currentUser);
+
+    if (OneSignal.User.PushSubscription.optedIn) {
+      updatePushButtonUI(true);
+    }
+  } catch (err) {
+    alert('Lỗi kết nối OneSignal: ' + err.message);
+  }
+});
+
+  // Hàm gọi API JSON tới Google Apps Script
+  async function apiGetMessages() {
+    if (!API_URL || API_URL === 'DAN_LINK_EXEC_CUA_BAN_VAO_DAY') {
+      throw new Error('Chưa cấu hình API_URL trong file index.html');
+    }
+    const res = await fetch(`${API_URL}?action=getMessages&_t=${Date.now()}`);
+    const text = await res.text();
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch (e) {
+      throw new Error('Google Apps Script chưa mở quyền truy cập "Bất kỳ ai (Anyone)" hoặc link /exec chưa đúng.');
+    }
+    if (json.status !== 'ok') throw new Error(json.message || 'Lỗi tải dữ liệu');
+    return json.data || [];
+  }
+
+  async function apiPostAction(payload) {
+    if (!API_URL || API_URL === 'DAN_LINK_EXEC_CUA_BAN_VAO_DAY') {
+      throw new Error('Chưa cấu hình API_URL trong file index.html');
+    }
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const text = await res.text();
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch (e) {
+      throw new Error('Lỗi phản hồi từ máy chủ Google Apps Script.');
+    }
+    if (json.status !== 'ok') throw new Error(json.message || 'Lỗi thực thi');
+    return json.data;
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    renderColorDots();
+    renderDrawerContent();
+
+    // Gắn sự kiện nút Bật TB độc lập để nút luôn phản hồi
+    const pushBtn = document.getElementById('push-btn');
+    if (pushBtn) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        updatePushButtonUI(true);
+      }
+      pushBtn.addEventListener('click', async function(e) {
+        e.stopPropagation();
+        if (!('Notification' in window)) {
+          alert('Trình duyệt này chưa hỗ trợ thông báo. Trên iPhone, hãy mở từ biểu tượng ngoài Màn hình chính (iOS 16.4 trở lên).');
+          return;
+        }
+        if (Notification.permission === 'denied') {
+          alert('Thông báo đang bị chặn. Hãy vào Cài đặt iPhone > Thông báo > Messages để bật lại.');
+          return;
+        }
+
+        pushBtn.innerText = '⏳ Đang bật...';
+        try {
+          if (oneSignalInstance) {
+            await oneSignalInstance.Notifications.requestPermission();
+            syncPushUserTag(currentUser);
+            const granted = oneSignalInstance.Notifications.permission || Notification.permission === 'granted';
+            updatePushButtonUI(granted);
+            if (granted) {
+              alert('Đã bật thông báo tin nhắn mới trên thiết bị này!');
+            } else {
+              alert('Chưa cấp quyền thông báo. Vui lòng chọn Cho phép khi hộp thoại hiện ra.');
+            }
+          } else {
+            const perm = await Notification.requestPermission();
+            const granted = perm === 'granted';
+            updatePushButtonUI(granted);
+            if (granted) {
+              alert('Đã cấp quyền thông báo! Hãy tắt/mở lại ứng dụng 1 lần để hoàn tất đồng bộ.');
+            } else {
+              alert('Không thể bật thông báo. Hãy đảm bảo bạn đã thêm ứng dụng ra Màn hình chính iPhone.');
+            }
+          }
+        } catch (err) {
+          updatePushButtonUI(false);
+          alert('Lỗi bật thông báo: ' + err.message);
+        }
+      });
+    }
+
+    document.getElementById('join-btn').addEventListener('click', submitUserName);
+    document.getElementById('name-input').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') submitUserName();
+    });
+    document.getElementById('cancel-edit-btn').addEventListener('click', function() {
+      document.getElementById('login-screen').style.display = 'none';
+    });
+
+    document.getElementById('switch-user-btn').addEventListener('click', openRenameModal);
+    document.getElementById('buzz-btn').addEventListener('click', sendBuzz);
+    document.getElementById('emoticon-btn').addEventListener('click', toggleMediaDrawer);
+    document.getElementById('cancel-reply-btn').addEventListener('click', clearComposerMode);
+
+    document.getElementById('photo-btn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      closeAllPickers();
+      closeMediaDrawer();
+      document.getElementById('image-file-input').click();
+    });
+    document.getElementById('image-file-input').addEventListener('change', handleImageFileSelected);
+
+    document.getElementById('image-lightbox').addEventListener('click', closeLightbox);
+    document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
+
+    document.getElementById('media-drawer').addEventListener('click', function(e) {
+      e.stopPropagation();
+    });
+    document.querySelectorAll('.drawer-tab').forEach(tabBtn => {
+      tabBtn.addEventListener('click', function() {
+        currentDrawerTab = this.dataset.tab;
+        document.querySelectorAll('.drawer-tab').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        renderDrawerContent();
+      });
+    });
+
+    document.getElementById('send-btn').addEventListener('click', send);
+    document.getElementById('msg-input').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') send();
+    });
+    document.body.addEventListener('click', function() {
+      closeAllPickers();
+      closeMediaDrawer();
+    });
+
+    if (currentUser) {
+      startChatSession();
+    } else {
+      document.getElementById('name-input').focus();
+    }
+  });
+
+  function handleImageFileSelected(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(loadEvent) {
+      const img = new Image();
+      img.onload = function() {
+        const MAX_DIM = 460;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_DIM) {
+            height = Math.round(height * (MAX_DIM / width));
+            width = MAX_DIM;
+          }
+        } else {
+          if (height > MAX_DIM) {
+            width = Math.round(width * (MAX_DIM / height));
+            height = MAX_DIM;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        let quality = 0.72;
+        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+
+        while (dataUrl.length > 42000 && quality > 0.25) {
+          quality -= 0.12;
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+        }
+
+        if (dataUrl.length > 46000) {
+          alert('Ảnh quá chi tiết, vui lòng chọn ảnh khác nhỏ hơn.');
+          return;
+        }
+
+        clearComposerMode();
+        dispatchMessage(IMG_PREFIX + dataUrl);
+      };
+      img.src = loadEvent.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openLightbox(dataUrl, event) {
+    if (event) event.stopPropagation();
+    document.getElementById('lightbox-img').src = dataUrl;
+    document.getElementById('image-lightbox').classList.add('show');
+  }
+
+  function closeLightbox() {
+    document.getElementById('image-lightbox').classList.remove('show');
+    document.getElementById('lightbox-img').src = '';
+  }
+
+  function resolveStickerFromMessage(rawMsg) {
+    if (rawMsg === BUZZ_TOKEN) {
+      return STICKER_LIBRARY.tweety_chirp;
+    }
+    if (typeof rawMsg === 'string' && rawMsg.startsWith(STICKER_PREFIX)) {
+      const key = rawMsg.slice(STICKER_PREFIX.length);
+      return STICKER_LIBRARY[key] || null;
+    }
+    return null;
+  }
+
+  function isImageMessage(rawMsg) {
+    return typeof rawMsg === 'string' && rawMsg.startsWith(IMG_PREFIX);
+  }
+
+  function parseMessagePayload(rawText) {
+    let workingText = String(rawText || '');
+    let isEdited = false;
+    if (workingText.endsWith(EDITED_SUFFIX)) {
+      isEdited = true;
+      workingText = workingText.slice(0, -EDITED_SUFFIX.length);
+    }
+
+    if (workingText.startsWith(REPLY_PREFIX)) {
+      try {
+        const parsed = JSON.parse(workingText.slice(REPLY_PREFIX.length));
+        return {
+          isReply: true,
+          isEdited: isEdited,
+          replyToRow: parsed.r || null,
+          replySender: parsed.s || '',
+          replySnippet: parsed.q || '',
+          bodyText: parsed.t || ''
+        };
+      } catch (e) {}
+    }
+    return { isReply: false, isEdited: isEdited, bodyText: workingText };
+  }
+
+  function getSnippetFromMessage(msg) {
+    if (isImageMessage(msg.message)) return '📷 [Hình ảnh]';
+    const sticker = resolveStickerFromMessage(msg.message);
+    if (sticker) return `[Sticker: ${sticker.label}]`;
+    const parsed = parseMessagePayload(msg.message);
+    return parsed.bodyText;
+  }
+
+  function startReply(rowIndex, event) {
+    if (event) event.stopPropagation();
+    closeAllPickers();
+    closeMediaDrawer();
+
+    const targetMsg = cachedServerMessages.find(m => m.rowIndex === rowIndex);
+    if (!targetMsg) return;
+
+    clearComposerMode();
+    const snippet = getSnippetFromMessage(targetMsg);
+    activeReply = {
+      rowIndex: targetMsg.rowIndex,
+      sender: targetMsg.sender,
+      snippet: snippet
+    };
+
+    const bar = document.getElementById('reply-preview-bar');
+    bar.classList.remove('edit-mode');
+    bar.classList.add('show');
+    document.getElementById('reply-preview-sender').innerText = `Đang trả lời ${targetMsg.sender}`;
+    document.getElementById('reply-preview-snippet').innerText = snippet;
+    document.getElementById('msg-input').focus();
+  }
+
+  function startEdit(rowIndex, event) {
+    if (event) event.stopPropagation();
+    closeAllPickers();
+    closeMediaDrawer();
+
+    const targetMsg = cachedServerMessages.find(m => m.rowIndex === rowIndex);
+    if (!targetMsg || targetMsg.sender !== currentUser) return;
+    if (isImageMessage(targetMsg.message) || resolveStickerFromMessage(targetMsg.message)) return;
+
+    const parsed = parseMessagePayload(targetMsg.message);
+    activeReply = null;
+    activeEdit = {
+      rowIndex: targetMsg.rowIndex,
+      isReply: parsed.isReply,
+      replyToRow: parsed.replyToRow,
+      replySender: parsed.replySender,
+      replySnippet: parsed.replySnippet,
+      originalText: parsed.bodyText
+    };
+
+    const bar = document.getElementById('reply-preview-bar');
+    bar.classList.add('edit-mode', 'show');
+    document.getElementById('reply-preview-sender').innerText = '✎ Đang chỉnh sửa tin nhắn';
+    document.getElementById('reply-preview-snippet').innerText = parsed.bodyText;
+
+    const input = document.getElementById('msg-input');
+    input.value = parsed.bodyText;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+
+    const sendBtn = document.getElementById('send-btn');
+    sendBtn.innerText = 'Lưu';
+    sendBtn.classList.add('edit-save');
+  }
+
+  function clearComposerMode() {
+    activeReply = null;
+    if (activeEdit) {
+      activeEdit = null;
+      document.getElementById('msg-input').value = '';
+    }
+    const bar = document.getElementById('reply-preview-bar');
+    bar.classList.remove('show', 'edit-mode');
+
+    const sendBtn = document.getElementById('send-btn');
+    sendBtn.innerText = 'Send';
+    sendBtn.classList.remove('edit-save');
+  }
+
+  function jumpToMessage(rowIndex, event) {
+    if (event) event.stopPropagation();
+    if (!rowIndex) return;
+    const targetEl = document.getElementById(`msg-row-${rowIndex}`);
+    if (!targetEl) return;
+    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    targetEl.classList.remove('highlight-target');
+    void targetEl.offsetWidth;
+    targetEl.classList.add('highlight-target');
+  }
+
+  function renderDrawerContent() {
+    const body = document.getElementById('drawer-body');
+    body.innerHTML = '';
+
+    if (currentDrawerTab === 'emoticons') {
+      const grid = document.createElement('div');
+      grid.className = 'emoticon-grid';
+      POPULAR_EMOTICONS.forEach(emo => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'emoticon-item';
+        btn.textContent = emo;
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          insertEmoticon(emo);
+        });
+        grid.appendChild(btn);
+      });
+      body.appendChild(grid);
+      return;
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'sticker-grid';
+    Object.entries(STICKER_LIBRARY).forEach(([key, item]) => {
+      if (item.pack !== currentDrawerTab) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sticker-card-btn';
+      btn.innerHTML = `${item.svg}<span class="sticker-card-label">${item.label}</span>`;
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        sendSticker(key);
+      });
+      grid.appendChild(btn);
+    });
+    body.appendChild(grid);
+  }
+
+  function toggleMediaDrawer(e) {
+    e.stopPropagation();
+    closeAllPickers();
+    const drawer = document.getElementById('media-drawer');
+    const btn = document.getElementById('emoticon-btn');
+    const isShowing = drawer.classList.toggle('show');
+    btn.classList.toggle('active', isShowing);
+  }
+
+  function closeMediaDrawer() {
+    document.getElementById('media-drawer').classList.remove('show');
+    document.getElementById('emoticon-btn').classList.remove('active');
+  }
+
+  function insertEmoticon(emo) {
+    const input = document.getElementById('msg-input');
+    const start = input.selectionStart || input.value.length;
+    const end = input.selectionEnd || input.value.length;
+    const currentText = input.value;
+    input.value = currentText.slice(0, start) + emo + currentText.slice(end);
+    input.focus();
+    const newPos = start + emo.length;
+    input.setSelectionRange(newPos, newPos);
+  }
+
+  function sendSticker(stickerKey) {
+    closeMediaDrawer();
+    clearComposerMode();
+    if (stickerKey === 'tweety_chirp') {
+      sendBuzz();
+      return;
+    }
+    dispatchMessage(STICKER_PREFIX + stickerKey);
+  }
+
+  function renderColorDots() {
+    const row = document.getElementById('color-picker-row');
+    row.innerHTML = '';
+    NAME_COLORS.forEach(color => {
+      const dot = document.createElement('div');
+      dot.className = 'color-dot' + (color === selectedColorDraft ? ' selected' : '');
+      dot.style.backgroundColor = color;
+      dot.addEventListener('click', function() {
+        selectedColorDraft = color;
+        renderColorDots();
+      });
+      row.appendChild(dot);
+    });
+  }
+
+  function submitUserName() {
+    const input = document.getElementById('name-input');
+    const cleanName = input.value.trim();
+    if (!cleanName) {
+      input.focus();
+      return;
+    }
+    currentUser = cleanName;
+    currentColor = selectedColorDraft;
+    safeSetStorage('chat_user', currentUser);
+    safeSetStorage('chat_color', currentColor);
+    syncPushUserTag(currentUser);
+    lastDataSnapshot = '';
+    startChatSession();
+  }
+
+  function openRenameModal() {
+    closeMediaDrawer();
+    const nameInput = document.getElementById('name-input');
+    const cancelBtn = document.getElementById('cancel-edit-btn');
+    document.getElementById('login-title').innerText = 'Đổi tên hiển thị';
+    document.getElementById('login-subtitle').innerText = 'Nhập tên mới hoặc đổi màu chữ của bạn';
+    document.getElementById('join-btn').innerText = 'Lưu thay đổi';
+    nameInput.value = currentUser;
+    selectedColorDraft = currentColor;
+    renderColorDots();
+    cancelBtn.style.display = currentUser ? 'inline-block' : 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    nameInput.focus();
+    nameInput.select();
+  }
+
+  window.addEventListener('focus', function() {
+    unreadCount = 0;
+    if (titleBlinkInterval) {
+      clearInterval(titleBlinkInterval);
+      titleBlinkInterval = null;
+    }
+    document.title = DEFAULT_TITLE;
+  });
+
+  function startChatSession() {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('header-title').innerText = currentUser;
+    syncPushUserTag(currentUser);
+    fetchMessages(true);
+    if (pollingInterval) clearInterval(pollingInterval);
+    pollingInterval = setInterval(fetchMessages, 2000);
+  }
+
+  function triggerBuzzEffect() {
+    const container = document.getElementById('app-container');
+    container.classList.remove('buzz-shaking');
+    void container.offsetWidth;
+    container.classList.add('buzz-shaking');
+
+    try {
+      if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 180]);
+    } catch (e) {}
+
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      [0, 0.22].forEach(offset => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1750, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(2850, now + offset + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(2200, now + offset + 0.16);
+
+        gain.gain.setValueAtTime(0.001, now + offset);
+        gain.gain.linearRampToValueAtTime(0.18, now + offset + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.17);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.18);
+      });
+    } catch (e) {}
+  }
+
+  function playNotificationSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const notes = [880, 1174.66];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.12, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.26);
+      });
+    } catch (e) {}
+  }
+
+  function triggerNewMessageAlert(msg) {
+    const sticker = resolveStickerFromMessage(msg.message);
+    const isBuzz = msg.message === BUZZ_TOKEN;
+    const isPhoto = isImageMessage(msg.message);
+    if (isBuzz) {
+      triggerBuzzEffect();
+    } else {
+      playNotificationSound();
+    }
+
+    if (document.hidden || !document.hasFocus()) {
+      unreadCount++;
+      if (!titleBlinkInterval) {
+        let toggle = false;
+        let alertText = `(${unreadCount}) 💬 ${msg.sender} đã nhắn...`;
+        if (isPhoto) alertText = `📷 ${msg.sender} đã gửi một hình ảnh`;
+        else if (sticker) alertText = `🐥 ${msg.sender}: ${sticker.label}`;
+
+        titleBlinkInterval = setInterval(() => {
+          document.title = toggle ? alertText : DEFAULT_TITLE;
+          toggle = !toggle;
+        }, 900);
+      }
+    }
+  }
+
+  async function fetchMessages(forceRender = false) {
+    if (document.querySelector('.emoji-picker.show')) return;
+    if (isFetching) return;
+    isFetching = true;
+
+    try {
+      const serverMessages = await apiGetMessages();
+      renderMessages(serverMessages, forceRender);
+    } catch (err) {
+      if (forceRender) {
+        document.getElementById('chat-box').innerHTML = `<div class="timestamp-center">Lỗi kết nối: ${escapeHtml(err.message)}</div>`;
+      }
+    } finally {
+      isFetching = false;
+    }
+  }
+
+  function renderMessages(serverMessages, forceRender = false) {
+    cachedServerMessages = serverMessages;
+    const chatBox = document.getElementById('chat-box');
+    const isAtBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 80;
+
+    if (serverMessages.length > 0) {
+      const latestMsg = serverMessages[serverMessages.length - 1];
+      if (lastKnownRowIndex !== null && latestMsg.rowIndex > lastKnownRowIndex) {
+        if (latestMsg.sender !== currentUser) {
+          triggerNewMessageAlert(latestMsg);
+        }
+      }
+      lastKnownRowIndex = latestMsg.rowIndex;
+    } else if (lastKnownRowIndex === null) {
+      lastKnownRowIndex = 1;
+    }
+
+    const combined = [...serverMessages, ...pendingMessages];
+    const currentSnapshot = JSON.stringify(combined) + '|' + currentUser;
+    if (!forceRender && currentSnapshot === lastDataSnapshot && lastDataSnapshot !== '') return;
+    lastDataSnapshot = currentSnapshot;
+
+    if (combined.length === 0) {
+      chatBox.innerHTML = '<div class="timestamp-center">Chưa có tin nhắn nào</div>';
+      return;
+    }
+
+    chatBox.innerHTML = '';
+    let lastShownTime = '';
+
+    combined.forEach(msg => {
+      if (msg.timestamp && msg.timestamp !== lastShownTime) {
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'timestamp-center';
+        timeDiv.innerText = msg.timestamp;
+        chatBox.appendChild(timeDiv);
+        lastShownTime = msg.timestamp;
+      }
+
+      const isMine = msg.sender === currentUser;
+      const isPhoto = isImageMessage(msg.message);
+      const stickerObj = resolveStickerFromMessage(msg.message);
+      const parsed = parseMessagePayload(msg.message);
+      const canEdit = isMine && !msg.isPending && !isPhoto && !stickerObj;
+
+      const wrapper = document.createElement('div');
+      if (msg.rowIndex) wrapper.id = `msg-row-${msg.rowIndex}`;
+      wrapper.className = 'message-wrapper ' + (isMine ? 'mine' : 'theirs') + (msg.isPending ? ' sending' : '');
+
+      let html = '';
+      if (!isMine) {
+        html += `<div class="sender-name" style="color: ${msg.color}">${escapeHtml(msg.sender)}</div>`;
+      }
+
+      let contentHtml = '';
+      if (isPhoto) {
+        const dataUrl = msg.message.slice(IMG_PREFIX.length);
+        contentHtml = `<div class="photo-bubble" onclick="openLightbox('${dataUrl}', event)"><img src="${dataUrl}" alt="Hình ảnh"></div>`;
+      } else if (stickerObj) {
+        contentHtml = `<div class="sticker-bubble" ${!msg.isPending ? `onclick="togglePicker(${msg.rowIndex}, event)"` : ''}>${stickerObj.svg}<span class="sticker-caption">${escapeHtml(stickerObj.label)}</span></div>`;
+      } else {
+        let quoteHtml = '';
+        if (parsed.isReply) {
+          quoteHtml = `
+            <div class="quoted-box" onclick="jumpToMessage(${parsed.replyToRow}, event)">
+              <div class="quoted-sender">${escapeHtml(parsed.replySender)}</div>
+              <div class="quoted-text">${escapeHtml(parsed.replySnippet)}</div>
+            </div>
+          `;
+        }
+        const editedBadge = parsed.isEdited ? `<span class="edited-tag">(đã chỉnh sửa)</span>` : '';
+        contentHtml = `<div class="bubble" ${!msg.isPending ? `onclick="togglePicker(${msg.rowIndex}, event)"` : ''}>${quoteHtml}${escapeHtml(parsed.bodyText)}${editedBadge}</div>`;
+      }
+
+      if (msg.isPending) {
+        html += `
+          <div class="bubble-row">
+            ${contentHtml}
+          </div>
+          <div class="sending-label">Đang gửi...</div>
+        `;
+      } else {
+        let pickerHtml = `<div class="emoji-picker" id="picker-${msg.rowIndex}">`;
+        EMOJIS.forEach(emo => {
+          pickerHtml += `<span class="emoji-option" onclick="react(${msg.rowIndex}, '${emo}', event)">${emo}</span>`;
+        });
+        pickerHtml += `<button type="button" class="picker-action-btn" onclick="startReply(${msg.rowIndex}, event)">↩ Trả lời</button>`;
+        if (canEdit) {
+          pickerHtml += `<button type="button" class="picker-action-btn edit-action" onclick="startEdit(${msg.rowIndex}, event)">✎ Sửa</button>`;
+        }
+        pickerHtml += `</div>`;
+
+        html += `
+          <div class="bubble-row">
+            ${pickerHtml}
+            ${contentHtml}
+            <button type="button" class="react-trigger" title="Tùy chọn tin nhắn" onclick="togglePicker(${msg.rowIndex}, event)">☺</button>
+          </div>
+        `;
+
+        const reactionEntries = Object.entries(msg.reactions || {});
+        if (reactionEntries.length > 0) {
+          const counts = {};
+          const tooltipList = [];
+          reactionEntries.forEach(([user, emo]) => {
+            counts[emo] = (counts[emo] || 0) + 1;
+            tooltipList.push(`${user}: ${emo}`);
+          });
+
+          let badgeContent = Object.entries(counts)
+            .map(([emo, count]) => count > 1 ? `${emo} ${count}` : emo)
+            .join(' ');
+
+          html += `<div class="reactions-badge" title="${escapeHtml(tooltipList.join('\n'))}" onclick="togglePicker(${msg.rowIndex}, event)">${badgeContent}</div>`;
+        }
+      }
+
+      wrapper.innerHTML = html;
+      chatBox.appendChild(wrapper);
+    });
+
+    if (isAtBottom || pendingMessages.length > 0) {
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+  }
+
+  function togglePicker(rowIndex, event) {
+    event.stopPropagation();
+    closeMediaDrawer();
+    const targetPicker = document.getElementById(`picker-${rowIndex}`);
+    if (!targetPicker) return;
+    const isAlreadyOpen = targetPicker.classList.contains('show');
+    closeAllPickers();
+    if (!isAlreadyOpen) {
+      targetPicker.classList.add('show');
+    }
+  }
+
+  function closeAllPickers() {
+    document.querySelectorAll('.emoji-picker.show').forEach(el => el.classList.remove('show'));
+  }
+
+  async function react(rowIndex, emoji, event) {
+    event.stopPropagation();
+    closeAllPickers();
+
+    const targetMsg = cachedServerMessages.find(m => m.rowIndex === rowIndex);
+    if (targetMsg) {
+      if (!targetMsg.reactions) targetMsg.reactions = {};
+      if (targetMsg.reactions[currentUser] === emoji) {
+        delete targetMsg.reactions[currentUser];
+      } else {
+        targetMsg.reactions[currentUser] = emoji;
+      }
+      renderMessages(cachedServerMessages, true);
+    }
+
+    try {
+      await apiPostAction({
+        action: 'toggleReaction',
+        rowIndex: rowIndex,
+        user: currentUser,
+        emoji: emoji
+      });
+      fetchMessages(true);
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  function sendBuzz() {
+    closeMediaDrawer();
+    clearComposerMode();
+    const buzzBtn = document.getElementById('buzz-btn');
+    buzzBtn.disabled = true;
+    setTimeout(() => { buzzBtn.disabled = false; }, 3000);
+
+    triggerBuzzEffect();
+    dispatchMessage(BUZZ_TOKEN);
+  }
+
+  async function send() {
+    closeMediaDrawer();
+    const input = document.getElementById('msg-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    if (activeEdit) {
+      const editSnapshot = { ...activeEdit };
+      clearComposerMode();
+
+      if (text === editSnapshot.originalText) return;
+
+      let updatedPayload = text + EDITED_SUFFIX;
+      if (editSnapshot.isReply) {
+        updatedPayload = REPLY_PREFIX + JSON.stringify({
+          r: editSnapshot.replyToRow,
+          s: editSnapshot.replySender,
+          q: editSnapshot.replySnippet,
+          t: text
+        }) + EDITED_SUFFIX;
+      }
+
+      const targetMsg = cachedServerMessages.find(m => m.rowIndex === editSnapshot.rowIndex);
+      if (targetMsg) {
+        targetMsg.message = updatedPayload;
+        renderMessages(cachedServerMessages, true);
+      }
+
+      try {
+        await apiPostAction({
+          action: 'editMessage',
+          rowIndex: editSnapshot.rowIndex,
+          sender: currentUser,
+          newMessage: updatedPayload
+        });
+        fetchMessages(true);
+      } catch (err) {
+        alert('Không sửa được tin nhắn: ' + err.message);
+        fetchMessages(true);
+      }
+      return;
+    }
+
+    input.value = '';
+    input.focus();
+
+    if (!activeReply && (text.toUpperCase() === 'BUZZ!' || text.toUpperCase() === 'BUZZ')) {
+      triggerBuzzEffect();
+      dispatchMessage(BUZZ_TOKEN);
+      return;
+    }
+
+    let payloadToSend = text;
+    if (activeReply) {
+      payloadToSend = REPLY_PREFIX + JSON.stringify({
+        r: activeReply.rowIndex,
+        s: activeReply.sender,
+        q: activeReply.snippet.slice(0, 90),
+        t: text
+      });
+      clearComposerMode();
+    }
+
+    dispatchMessage(payloadToSend);
+  }
+
+  async function dispatchMessage(payloadText) {
+    const tempId = 'temp_' + Date.now() + '_' + Math.random();
+    const now = new Date();
+    const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' ' +
+                    String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0');
+
+    pendingMessages.push({
+      tempId: tempId,
+      timestamp: timeStr,
+      sender: currentUser,
+      color: currentColor,
+      message: payloadText,
+      isPending: true
+    });
+
+    renderMessages(cachedServerMessages, true);
+
+    try {
+      await apiPostAction({
+        action: 'sendMessage',
+        sender: currentUser,
+        color: currentColor,
+        message: payloadText
+      });
+      pendingMessages = pendingMessages.filter(m => m.tempId !== tempId);
+      fetchMessages(true);
+    } catch (err) {
+      pendingMessages = pendingMessages.filter(m => m.tempId !== tempId);
+      renderMessages(cachedServerMessages, true);
+      alert('Không gửi được: ' + err.message);
+    }
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>
