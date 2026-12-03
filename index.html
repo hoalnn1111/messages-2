@@ -1642,9 +1642,19 @@ OneSignalDeferred.push(async function(OneSignal) {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('header-title').innerText = currentUser;
     syncPushUserTag(currentUser);
+
+    // Nạp ngay tin nhắn đã lưu trên máy để không phải chờ màn hình trống
+    try {
+      const cached = JSON.parse(localStorage.getItem('chat_cache_msgs') || '[]');
+      if (cached.length > 0) {
+        renderMessages(cached, true);
+      }
+    } catch (e) {}
+
     fetchMessages(true);
     if (pollingInterval) clearInterval(pollingInterval);
-    pollingInterval = setInterval(fetchMessages, 2000);
+    // Giảm thời gian chờ quét tin mới từ 2000ms xuống 1000ms (1 giây)
+    pollingInterval = setInterval(fetchMessages, 1000);
   }
 
   function triggerBuzzEffect() {
@@ -1750,6 +1760,7 @@ OneSignalDeferred.push(async function(OneSignal) {
 
   function renderMessages(serverMessages, forceRender = false) {
     cachedServerMessages = serverMessages;
+    try { localStorage.setItem('chat_cache_msgs', JSON.stringify(serverMessages.slice(-40))); } catch (e) {}
     const chatBox = document.getElementById('chat-box');
     const isAtBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 80;
 
